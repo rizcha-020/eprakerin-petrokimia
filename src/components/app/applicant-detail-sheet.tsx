@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
-import { DAY, decideApplicant, validateDecision } from "@/lib/domain";
+import { DAY, decideApplicant, validateDecision, mentorQuota } from "@/lib/domain";
 import { MENTORS, mentorName } from "@/lib/employees";
 import { formatDate, toISODate } from "@/lib/format";
 import { updateDB, useDB } from "@/lib/store";
@@ -51,7 +51,7 @@ export function ApplicantDetailSheet({ applicantId, onClose }: { applicantId: st
   const pickUnit = (u: Unit) => {
     setUnit(u);
     const match = MENTORS.find((m) => m.unit === u);
-    if (match && !mentorId) setMentorId(match.id);
+    if (match && !mentorId && !mentorQuota(db,match.id,a?.id).full) setMentorId(match.id);
   };
 
   const save = () => {
@@ -69,7 +69,7 @@ export function ApplicantDetailSheet({ applicantId, onClose }: { applicantId: st
       setError(err);
       return;
     }
-    updateDB((db) => decideApplicant(db, a.id, decision));
+    try { updateDB((db) => decideApplicant(db, a.id, decision)); } catch (e) { setError((e as Error).message); return; }
     toast.success(`Status ${a.name} diperbarui`, {
       description: status === "Diterima" ? `Ditempatkan di ${unit} · Mentor ${mentorName(mentorId)}` : status,
     });
@@ -115,6 +115,7 @@ export function ApplicantDetailSheet({ applicantId, onClose }: { applicantId: st
                 ))}
               </section>
 
+              {a.program === "Penelitian / Skripsi" && <section><h3 className="text-sm font-bold">Judul Topik Penelitian</h3><p className="mt-2 text-sm">{a.researchTopic || "Belum diisi"}</p></section>}
               <section>
                 <h3 className="mb-3 text-sm font-bold">Berkas Pelamar</h3>
                 <div className="space-y-2">
@@ -196,8 +197,8 @@ export function ApplicantDetailSheet({ applicantId, onClose }: { applicantId: st
                         </SelectTrigger>
                         <SelectContent>
                           {MENTORS.map((m) => (
-                            <SelectItem key={m.id} value={m.id}>
-                              {m.name} · {m.id}
+                            <SelectItem key={m.id} value={m.id} disabled={mentorQuota(db,m.id,a.id).full}>
+                              {unit || m.unit} - {m.name} ({mentorQuota(db,m.id,a.id).used}/5 Peserta){mentorQuota(db,m.id,a.id).full ? " · Penuh" : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>

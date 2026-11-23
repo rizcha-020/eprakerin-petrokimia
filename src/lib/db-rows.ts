@@ -9,6 +9,7 @@ import type {
   DB,
   Evaluation,
   Logbook,
+  LeaveRequest,
   LogbookStatus,
   Predikat,
   Program,
@@ -42,6 +43,9 @@ export function applicantToRow(a: Applicant): TablesInsert<"applicants"> {
     safety_date: a.safetyDate ?? null,
     status_note: a.statusNote ?? null,
     updated_at: a.updatedAt,
+    research_topic: a.researchTopic ?? null,
+    safety_score: a.safetyScore ?? (a.safetyInduction === "Lulus" ? 100 : 0),
+    lifecycle: a.lifecycle ?? "Aktif",
   };
 }
 
@@ -66,6 +70,9 @@ export function applicantFromRow(r: Tables<"applicants">): Applicant {
     safetyDate: opt(r.safety_date),
     statusNote: opt(r.status_note),
     updatedAt: r.updated_at,
+    researchTopic: opt(r.research_topic),
+    safetyScore: r.safety_score,
+    lifecycle: r.lifecycle === "Selesai (Alumni)" ? "Selesai (Alumni)" : "Aktif",
   };
 }
 
@@ -171,5 +178,13 @@ export function dbToRows(db: DB) {
     attendance: db.attendance.map(attendanceToRow),
     evaluations: db.evaluations.map(evaluationToRow),
     certificates: db.certificates.map(certificateToRow),
+    leave_requests: db.leaves.map(leaveToRow),
   };
+}
+
+export function leaveToRow(l: LeaveRequest): TablesInsert<"leave_requests"> {
+  return { id:l.id, applicant_id:l.applicantId, kind:l.kind, start_date:l.startDate, end_date:l.endDate, reason:l.reason, attachment:l.attachment as unknown as Json ?? null, mentor_status:l.mentorStatus, hrd_status:l.hrdStatus, mentor_note:l.mentorNote ?? null, hrd_note:l.hrdNote ?? null, submitted_at:l.submittedAt, mentor_reviewed_at:l.mentorReviewedAt ?? null, hrd_reviewed_at:l.hrdReviewedAt ?? null };
+}
+export function leaveFromRow(r: Tables<"leave_requests">): LeaveRequest {
+  return { id:r.id, applicantId:r.applicant_id, kind:r.kind as LeaveRequest["kind"], startDate:r.start_date, endDate:r.end_date, reason:r.reason, attachment:r.attachment ? r.attachment as unknown as LeaveRequest["attachment"] : undefined, mentorStatus:r.mentor_status as LeaveRequest["mentorStatus"], hrdStatus:r.hrd_status as LeaveRequest["hrdStatus"], mentorNote:opt(r.mentor_note), hrdNote:opt(r.hrd_note), submittedAt:r.submitted_at, mentorReviewedAt:opt(r.mentor_reviewed_at), hrdReviewedAt:opt(r.hrd_reviewed_at) };
 }

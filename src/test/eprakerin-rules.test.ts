@@ -57,7 +57,7 @@ describe("Statistik dinamis", () => {
         nim: "123456",
         institution: "Universitas Airlangga",
         major: "Kimia",
-        program: "Magenta",
+        program: "Magang Mandiri Mahasiswa",
         email: "a@b.id",
         phone: "081234567890",
         docs: { ktm: doc, transkrip: doc, surat: doc },
@@ -113,8 +113,9 @@ describe("Sertifikat", () => {
   it("evaluasi mentor membuat peserta siap terbit, lalu terbit menambah Sertifikat Terbit", () => {
     const db = createSeed(NOW);
     const evaluated = saveEvaluation(db, "APL-007", "MTR001", { teknis: 80, disiplin: 90, kerjasama: 85, k3: 85 }, "", NOW);
-    expect(evaluated.evaluations.find((e) => e.applicantId === "APL-007")?.average).toBe(85);
-    const issued = issueCertificate(evaluated, "APL-007", "HRD001", NOW);
+    expect(evaluated.evaluations.find((e) => e.applicantId === "APL-007")?.average).toBe(87.59);
+    const cleared = { ...evaluated, logbooks: evaluated.logbooks.map(l => l.applicantId === "APL-007" ? { ...l, status: "Disetujui" as const } : l) };
+    const issued = issueCertificate(cleared, "APL-007", "HRD001", NOW);
     expect(hrdStats(issued, NOW).certificates).toBe(hrdStats(db, NOW).certificates + 1);
   });
   it("peserta belum dinilai tidak bisa diterbitkan sertifikat", () => {

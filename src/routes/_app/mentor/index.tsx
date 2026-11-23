@@ -1,3 +1,4 @@
+import { EarlyWarning } from "@/components/app/early-warning";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, ClipboardCheck, NotebookPen, PlayCircle, ShieldAlert, Star, Users } from "lucide-react";
 
@@ -69,6 +70,7 @@ function MentorDashboard() {
         </p>
       </div>
 
+      <EarlyWarning mentorId={user.id} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Peserta Bimbingan" value={stats.participants} icon={Users} tone="brand" hint="Ditugaskan oleh HRD" />
         <StatCard label="Logbook Menunggu" value={stats.pendingLogbooks} icon={NotebookPen} tone="gold" hint="Perlu direview" delay={60} />

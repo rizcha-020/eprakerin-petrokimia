@@ -1,3 +1,4 @@
+import { ScoreBreakdown } from "@/components/app/score-breakdown";
 import { createFileRoute } from "@tanstack/react-router";
 import { ClipboardCheck, Gauge, Hourglass, Trophy } from "lucide-react";
 import { useMemo } from "react";
@@ -9,7 +10,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { PredikatBadge } from "@/components/app/status-badge";
 import { Badge } from "@/components/ui/badge";
-import { acceptedParticipants, evaluationOf } from "@/lib/domain";
+import { acceptedParticipants, evaluationOf, collaborativeScore, predikatFor } from "@/lib/domain";
 import { mentorName } from "@/lib/employees";
 import { useDB } from "@/lib/store";
 
@@ -29,7 +30,7 @@ export const Route = createFileRoute("/_app/_hrd/penilaian")({
 
 const COMPONENTS = [
   { key: "teknis", label: "Kompetensi Teknis", color: "var(--chart-1)" },
-  { key: "disiplin", label: "Disiplin & Kehadiran", color: "var(--chart-2)" },
+  { key: "disiplin", label: "Sikap Kerja", color: "var(--chart-2)" },
   { key: "kerjasama", label: "Kerjasama Tim", color: "var(--chart-4)" },
   { key: "k3", label: "Kepatuhan K3", color: "var(--chart-3)" },
 ] as const;
@@ -37,7 +38,7 @@ const COMPONENTS = [
 function PenilaianPage() {
   const db = useDB();
   const participants = acceptedParticipants(db);
-  const evaluated = db.evaluations.filter((e) => participants.some((p) => p.id === e.applicantId));
+  const evaluated = db.evaluations.filter((e) => participants.some((p) => p.id === e.applicantId)).map(e => { const average = collaborativeScore(db,e.applicantId,e).final; return {...e,average,predikat:predikatFor(average)}; });
   const overall = evaluated.length ? evaluated.reduce((s, e) => s + e.average, 0) / evaluated.length : 0;
   const best = evaluated.filter((e) => e.predikat === "Sangat Baik").length;
 
@@ -52,7 +53,7 @@ function PenilaianPage() {
 
   return (
     <>
-      <PageHeader title="Penilaian Peserta" description="Nilai akhir dikirim oleh mentor lapangan dan menjadi dasar penerbitan e-sertifikat." />
+      <PageHeader title="Penilaian Peserta" description="Penilaian kolaboratif 70% Mentor + 30% Kedisiplinan HRD." />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Sudah Dinilai" value={evaluated.length} icon={ClipboardCheck} tone="primary" hint={`dari ${participants.length} peserta aktif`} />
         <StatCard label="Menunggu Penilaian" value={participants.length - evaluated.length} icon={Hourglass} tone="gold" hint="Belum dinilai mentor" delay={60} />
@@ -102,16 +103,17 @@ function PenilaianPage() {
                 <tr className="bg-muted/70 text-left text-[11px] font-bold tracking-wide text-muted-foreground uppercase">
                   <th className="px-5 py-3">Peserta</th>
                   <th className="px-2 py-3 text-center">Teknis</th>
-                  <th className="px-2 py-3 text-center">Disiplin</th>
+                  <th className="px-2 py-3 text-center">Sikap</th>
                   <th className="px-2 py-3 text-center">Tim</th>
                   <th className="px-2 py-3 text-center">K3</th>
-                  <th className="px-2 py-3 text-center">Rata²</th>
+                  <th className="px-2 py-3 text-center">Nilai Akhir</th>
                   <th className="px-5 py-3">Predikat</th>
                 </tr>
               </thead>
               <tbody>
                 {participants.map((a) => {
-                  const e = evaluationOf(db, a.id);
+                  const stored = evaluationOf(db, a.id);
+                  const e = stored ? { ...stored, average: collaborativeScore(db,a.id,stored).final, predikat: predikatFor(collaborativeScore(db,a.id,stored).final) } : undefined;
                   return (
                     <tr key={a.id} className="border-t hover:bg-muted/40">
                       <td className="px-5 py-3">
@@ -129,7 +131,7 @@ function PenilaianPage() {
                             <td key={i} className="px-2 py-3 text-center tabular-nums">{v}</td>
                           ))}
                           <td className="px-2 py-3 text-center font-extrabold text-success tabular-nums">{e.average.toFixed(1)}</td>
-                          <td className="px-5 py-3"><PredikatBadge predikat={e.predikat} /></td>
+                          <td className="px-5 py-3"><PredikatBadge predikat={e.predikat} /><details className="mt-2 min-w-64"><summary className="cursor-pointer text-xs text-brand">Tinjau rincian 70% / 30%</summary><ScoreBreakdown db={db} applicantId={a.id} scores={e} /></details></td>
                         </>
                       ) : (
                         <>

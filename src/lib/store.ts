@@ -14,6 +14,7 @@ import {
   dbToRows,
   evaluationFromRow,
   evaluationToRow,
+  leaveFromRow, leaveToRow,
   logbookFromRow,
   logbookToRow,
 } from "./db-rows";
@@ -26,7 +27,7 @@ import type { DB } from "./types";
  * updates are applied optimistically, then written to Cloud, and every device
  * reloads when Cloud reports a change.
  */
-const EMPTY: DB = { version: 1, applicants: [], logbooks: [], attendance: [], evaluations: [], certificates: [] };
+const EMPTY: DB = { version: 1, applicants: [], logbooks: [], attendance: [], evaluations: [], certificates: [], leaves: [] };
 const listeners = new Set<() => void>();
 let state: DB = EMPTY;
 let loaded = false;
@@ -43,14 +44,15 @@ export function getDB(): DB {
 }
 
 export async function loadDB() {
-  const [a, l, at, e, c] = await Promise.all([
+  const [a, l, at, e, c, lv] = await Promise.all([
     supabase.from("applicants").select("*").order("applied_at", { ascending: false }),
     supabase.from("logbooks").select("*").order("date", { ascending: false }),
     supabase.from("attendance").select("*").order("date", { ascending: false }),
     supabase.from("evaluations").select("*"),
     supabase.from("certificates").select("*").order("issued_at"),
+    supabase.from("leave_requests").select("*").order("submitted_at", { ascending: false }),
   ]);
-  const err = a.error ?? l.error ?? at.error ?? e.error ?? c.error;
+  const err = a.error ?? l.error ?? at.error ?? e.error ?? c.error ?? lv.error;
   if (err) throw new Error(err.message);
   state = {
     version: 1,
@@ -59,6 +61,7 @@ export async function loadDB() {
     attendance: (at.data ?? []).map(attendanceFromRow),
     evaluations: (e.data ?? []).map(evaluationFromRow),
     certificates: (c.data ?? []).map(certificateFromRow),
+    leaves: (lv.data ?? []).map(leaveFromRow),
   };
   loaded = true;
   emit();
@@ -80,7 +83,7 @@ function scheduleReload() {
 export function startSync() {
   if (channel || typeof window === "undefined") return;
   let ch = supabase.channel(`eprakerin-${Math.random().toString(36).slice(2)}`);
-  for (const table of ["applicants", "logbooks", "attendance", "evaluations", "certificates"]) {
+  for (const table of ["applicants", "logbooks", "attendance", "evaluations", "certificates", "leave_requests"]) {
     ch = ch.on("postgres_changes", { event: "*", schema: "public", table }, scheduleReload);
   }
   channel = ch.subscribe();
@@ -94,7 +97,7 @@ export function stopSync() {
   emit();
 }
 
-type TableName = "applicants" | "logbooks" | "attendance" | "evaluations" | "certificates";
+type TableName = "applicants" | "logbooks" | "attendance" | "evaluations" | "certificates" | "leave_requests";
 interface TableSpec {
   table: TableName;
   key: string;
@@ -103,6 +106,7 @@ interface TableSpec {
   toRow: (item: never) => Record<string, unknown>;
 }
 const SPECS: TableSpec[] = [
+  { table: "leave_requests", key: "id", rows: d => d.leaves, keyOf: (x: { id: string }) => x.id, toRow: leaveToRow as never },
   { table: "applicants", key: "id", rows: (d) => d.applicants, keyOf: (x: { id: string }) => x.id, toRow: applicantToRow as never },
   { table: "logbooks", key: "id", rows: (d) => d.logbooks, keyOf: (x: { id: string }) => x.id, toRow: logbookToRow as never },
   { table: "attendance", key: "id", rows: (d) => d.attendance, keyOf: (x: { id: string }) => x.id, toRow: attendanceToRow as never },
@@ -112,6 +116,12 @@ const SPECS: TableSpec[] = [
 
 /** Writes only rows whose object identity changed (reducers return new objects for edits). */
 async function persistDiff(prev: DB, next: DB) {
+  const newCerts = next.certificates.filter(c => !prev.certificates.some(old => old.applicantId === c.applicantId));
+  for (const c of newCerts) {
+    const { error } = await supabase.rpc("issue_internship_certificate", { _id: c.applicantId });
+    if (error) throw new Error(error.message);
+  }
+  if (newCerts.length) { await loadDB(); return; }
   for (const s of SPECS) {
     const before = new Map(s.rows(prev).map((x) => [s.keyOf(x as never), x]));
     const after = new Map(s.rows(next).map((x) => [s.keyOf(x as never), x]));
@@ -137,16 +147,17 @@ async function persistDiff(prev: DB, next: DB) {
 }
 
 /** Apply a pure reducer; validation errors thrown by it propagate synchronously. */
-export function updateDB(fn: (db: DB) => DB) {
+export function updateDB(fn: (db: DB) => DB, throwOnError = false) {
   const prev = state;
   const next = fn(prev);
   state = next;
   emit();
   pendingWrites++;
-  persistDiff(prev, next)
-    .catch((err: Error) => {
+  return persistDiff(prev, next)
+    .catch(async (err: Error) => {
       toast.error("Perubahan gagal disimpan", { description: err.message });
-      return loadDB();
+      await loadDB();
+      if (throwOnError) throw err;
     })
     .finally(() => {
       pendingWrites--;

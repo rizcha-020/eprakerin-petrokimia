@@ -1,3 +1,4 @@
+import { ScoreBreakdown } from "@/components/app/score-breakdown";
 import { createFileRoute } from "@tanstack/react-router";
 import { Award, Eye, FileCheck2, FileText, Hourglass, Stamp } from "lucide-react";
 import { useState } from "react";
@@ -10,7 +11,7 @@ import { StatCard } from "@/components/app/stat-card";
 import { PredikatBadge } from "@/components/app/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { acceptedParticipants, certificateOf, issueCertificate } from "@/lib/domain";
+import { acceptedParticipants, certificateOf, issueCertificate, certificateBlockers, collaborativeScore, predikatFor } from "@/lib/domain";
 import { mentorName } from "@/lib/employees";
 import { formatDate } from "@/lib/format";
 import { getDB, updateDB, useDB } from "@/lib/store";
@@ -36,6 +37,7 @@ type CertData = { applicant: Applicant; evaluation: Evaluation; certificate: Cer
 function SertifikatPage() {
   const db = useDB();
   const user = useCurrentUser();
+  const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<CertData | null>(null);
   const byId = new Map(db.applicants.map((a) => [a.id, a]));
   const evaluated = db.evaluations
@@ -44,22 +46,27 @@ function SertifikatPage() {
     .sort((x, y) => y.e.evaluatedAt.localeCompare(x.e.evaluatedAt));
   const waitingEval = acceptedParticipants(db).length - evaluated.length;
 
-  const open = (a: Applicant, e: Evaluation) => {
-    let cert = certificateOf(db, a.id);
-    if (!cert) {
-      updateDB((d) => issueCertificate(d, a.id, user.id));
-      cert = certificateOf(getDB(), a.id)!;
-      toast.success("E-Sertifikat diterbitkan", { description: `${a.name} · ${cert.number}` });
-    }
-    setPreview({ applicant: a, evaluation: e, certificate: cert });
+  const open = async (a: Applicant, e: Evaluation) => {
+    setBusy(true);
+    try {
+      let cert = certificateOf(db, a.id);
+      if (!cert) {
+        await updateDB(d => issueCertificate(d,a.id,user.id),true);
+        cert = certificateOf(getDB(),a.id);
+        if (!cert) throw new Error("Sertifikat belum berhasil tersimpan");
+        toast.success("E-Sertifikat diterbitkan · Peserta Selesai (Alumni)");
+      }
+      const saved = getDB().evaluations.find(x=>x.applicantId===a.id) ?? e;
+      setPreview({ applicant: a, evaluation: saved, certificate: cert });
+    } catch (err) { toast.error((err as Error).message); } finally { setBusy(false); }
   };
 
   return (
     <>
-      <PageHeader title="Dokumen & Sertifikat" description="Peserta yang telah dinilai mentor siap diterbitkan e-sertifikatnya." />
+      <PageHeader title="Dokumen & Sertifikat" description="Kehadiran minimal 80%, semua logbook selesai, dan penilaian kolaboratif sebelum penerbitan." />
       <div className="grid gap-4 sm:grid-cols-3">
         <StatCard label="Sertifikat Terbit" value={db.certificates.length} icon={Award} tone="primary" hint="Terverifikasi QR-Code" />
-        <StatCard label="Siap Diterbitkan" value={evaluated.length - evaluated.filter((x) => certificateOf(db, x.a.id)).length} icon={Stamp} tone="gold" hint="Sudah dinilai mentor" delay={60} />
+        <StatCard label="Siap Diterbitkan" value={evaluated.filter(x => !certificateOf(db,x.a.id) && !certificateBlockers(db,x.a.id).length).length} icon={Stamp} tone="gold" hint="Sudah dinilai mentor" delay={60} />
         <StatCard label="Menunggu Penilaian" value={waitingEval} icon={Hourglass} tone="info" hint="Belum dievaluasi mentor" delay={120} />
       </div>
 
@@ -86,6 +93,8 @@ function SertifikatPage() {
               <tbody>
                 {evaluated.map(({ a, e }) => {
                   const cert = certificateOf(db, a.id);
+                  const blockers = certificateBlockers(db,a.id);
+                  const score = collaborativeScore(db,a.id,e);
                   return (
                     <tr key={a.id} className="border-t hover:bg-muted/40">
                       <td className="px-5 py-3">
@@ -111,8 +120,8 @@ function SertifikatPage() {
                         </div>
                       </td>
                       <td className="px-3 py-3">
-                        <p className="font-extrabold text-success tabular-nums">{e.average.toFixed(1)}</p>
-                        <PredikatBadge predikat={e.predikat} />
+                        <p className="font-extrabold text-success tabular-nums">{(cert ? e.average : score.final).toFixed(1)}</p>
+                        <PredikatBadge predikat={cert ? e.predikat : predikatFor(score.final)} /><details className="mt-2 min-w-64"><summary className="cursor-pointer text-xs text-brand">Rincian skor 70% + 30%</summary><ScoreBreakdown db={db} applicantId={a.id} scores={e} /></details>
                       </td>
                       <td className="px-3 py-3">
                         {cert ? (
@@ -126,9 +135,10 @@ function SertifikatPage() {
                         )}
                       </td>
                       <td className="px-5 py-3 text-right">
-                        <Button size="sm" variant={cert ? "outline" : "default"} onClick={() => open(a, e)}>
-                          {cert ? <><Eye /> Preview E-Sertifikat</> : <><Stamp /> Terbitkan & Preview E-Sertifikat</>}
+                        <Button size="sm" variant={cert ? "outline" : "default"} disabled={busy || (!cert && blockers.length > 0)} onClick={() => void open(a, e)}>
+                          {cert ? <><Eye /> Preview E-Sertifikat</> : <><Stamp /> Terbitkan E-Sertifikat</>}
                         </Button>
+                        {!cert && blockers.length > 0 && <p className="mt-2 max-w-64 text-xs text-danger">{blockers.join(" · ")}</p>}
                       </td>
                     </tr>
                   );

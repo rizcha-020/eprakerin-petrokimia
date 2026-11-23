@@ -24,6 +24,8 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Portal internal Admin HRD dan Mentor Lapangan untuk mengelola program magang PT Petrokimia Gresik.",
       },
+      { property: "og:image", content: pabrik.url },
+      { name: "twitter:image", content: pabrik.url },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -100,7 +102,7 @@ function LoginPage() {
               Pupuk Indonesia Holding Company
             </p>
             <p className="mt-5 max-w-lg text-base leading-relaxed text-brand-foreground/75">
-              Mencetak talenta agroindustri unggul melalui program PKL SMK, Kerja Praktik, Magang Mandiri, dan Penelitian/Skripsi — dikelola dalam satu portal untuk HRD dan Mentor Lapangan.
+              Magang Mandiri tanpa uang saku untuk siswa SMK dan mahasiswa aktif: PKL SMK, Kerja Praktik (KP), Magang Mandiri Mahasiswa, dan Penelitian / Skripsi.
             </p>
           </section>
 

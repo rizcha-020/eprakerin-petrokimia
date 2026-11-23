@@ -35,3 +35,8 @@ use the editor.
 - Business rules (predikat thresholds, decision validation, mentor scoping, certificate issuing) are pure `DB -> DB` reducers in `src/lib/domain.ts` and covered by `src/test/eprakerin-rules.test.ts`; keep UI free of rule logic.
 - Internal area uses the existing client-only `_app` layout with Cloud sessions and database roles; preserve its HRD and mentor gates to avoid disrupting internal URLs.
 - Public certificate verification uses a publishable server client and the narrow verification RPC, never privileged table reads, to expose only certificate fields.
+
+- Leave requests use the shared Cloud snapshot and private evidence storage; stage transitions are validated by database triggers so UI cannot bypass approval.
+- Certificate issuance uses a single transactional RPC that validates attendance/logbooks, refreshes scores and changes lifecycle; preview opens only after persistence succeeds.
+- Attendance uses Monday–Friday dates in Asia/Jakarta, approved leave counts as excused presence, and discipline uses the shared pure calculation mirrored in database enforcement.
+- The legacy evaluation `disiplin` column stores mentor work attitude, not automated HRD discipline; preserve the field mapping for existing records.

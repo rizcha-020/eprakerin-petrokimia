@@ -83,6 +83,7 @@ const MENTOR_NAV: NavItem[] = [
     icon: NotebookPen,
     badge: (db, u) => mentorLogbooks(db, u.id).filter((l) => l.status === "Menunggu").length,
   },
+  { title: "Presensi & Perizinan", url: "/mentor/presensi", icon: MapPin },
   { title: "Evaluasi Peserta", url: "/mentor/evaluasi", icon: Star },
   { title: "Dokumen Peserta", url: "/mentor/dokumen", icon: FolderOpen },
 ];
@@ -214,7 +215,7 @@ function Topbar({ user }: { user: Employee }) {
               </p>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem
+            {user.role === "hrd" && <DropdownMenuItem
               onClick={() => {
                 toast.promise(resetDB(), {
                   loading: "Mengembalikan data demo...",
@@ -224,7 +225,7 @@ function Topbar({ user }: { user: Employee }) {
               }}
             >
               <RotateCcw /> Reset data demo
-            </DropdownMenuItem>
+            </DropdownMenuItem>}
             <DropdownMenuItem onClick={logout} className="text-danger focus:text-danger">
               <LogOut /> Keluar
             </DropdownMenuItem>

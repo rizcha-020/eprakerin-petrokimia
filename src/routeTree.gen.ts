@@ -26,6 +26,7 @@ import { Route as AppMentorBimbinganRouteImport } from './routes/_app/mentor/bim
 import { Route as AppMentorDokumenRouteImport } from './routes/_app/mentor/dokumen'
 import { Route as AppMentorEvaluasiRouteImport } from './routes/_app/mentor/evaluasi'
 import { Route as AppMentorLogbookRouteImport } from './routes/_app/mentor/logbook'
+import { Route as AppMentorPresensiRouteImport } from './routes/_app/mentor/presensi'
 import { Route as AppHrdPesertaIdRouteImport } from './routes/_app/_hrd/peserta_.$id'
 
 const IndexRoute = IndexRouteImport.update({
@@ -111,6 +112,11 @@ const AppMentorLogbookRoute = AppMentorLogbookRouteImport.update({
   path: '/logbook',
   getParentRoute: () => AppMentorRouteRoute,
 } as any)
+const AppMentorPresensiRoute = AppMentorPresensiRouteImport.update({
+  id: '/presensi',
+  path: '/presensi',
+  getParentRoute: () => AppMentorRouteRoute,
+} as any)
 const AppHrdPesertaIdRoute = AppHrdPesertaIdRouteImport.update({
   id: '/peserta_/$id',
   path: '/peserta/$id',
@@ -132,6 +138,7 @@ export interface FileRoutesByFullPath {
   '/mentor/dokumen': typeof AppMentorDokumenRoute
   '/mentor/evaluasi': typeof AppMentorEvaluasiRoute
   '/mentor/logbook': typeof AppMentorLogbookRoute
+  '/mentor/presensi': typeof AppMentorPresensiRoute
   '/mentor/': typeof AppMentorIndexRoute
   '/peserta/$id': typeof AppHrdPesertaIdRoute
 }
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/mentor/dokumen': typeof AppMentorDokumenRoute
   '/mentor/evaluasi': typeof AppMentorEvaluasiRoute
   '/mentor/logbook': typeof AppMentorLogbookRoute
+  '/mentor/presensi': typeof AppMentorPresensiRoute
   '/mentor': typeof AppMentorIndexRoute
   '/peserta/$id': typeof AppHrdPesertaIdRoute
 }
@@ -170,6 +178,7 @@ export interface FileRoutesById {
   '/_app/mentor/dokumen': typeof AppMentorDokumenRoute
   '/_app/mentor/evaluasi': typeof AppMentorEvaluasiRoute
   '/_app/mentor/logbook': typeof AppMentorLogbookRoute
+  '/_app/mentor/presensi': typeof AppMentorPresensiRoute
   '/_app/mentor/': typeof AppMentorIndexRoute
   '/_app/_hrd/peserta_/$id': typeof AppHrdPesertaIdRoute
 }
@@ -190,6 +199,7 @@ export interface FileRouteTypes {
     | '/mentor/dokumen'
     | '/mentor/evaluasi'
     | '/mentor/logbook'
+    | '/mentor/presensi'
     | '/mentor/'
     | '/peserta/$id'
   fileRoutesByTo: FileRoutesByTo
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/mentor/dokumen'
     | '/mentor/evaluasi'
     | '/mentor/logbook'
+    | '/mentor/presensi'
     | '/mentor'
     | '/peserta/$id'
   id:
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/_app/mentor/dokumen'
     | '/_app/mentor/evaluasi'
     | '/_app/mentor/logbook'
+    | '/_app/mentor/presensi'
     | '/_app/mentor/'
     | '/_app/_hrd/peserta_/$id'
   fileRoutesById: FileRoutesById
@@ -358,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMentorLogbookRouteImport
       parentRoute: typeof AppMentorRouteRoute
     }
+    '/_app/mentor/presensi': {
+      id: '/_app/mentor/presensi'
+      path: '/presensi'
+      fullPath: '/mentor/presensi'
+      preLoaderRoute: typeof AppMentorPresensiRouteImport
+      parentRoute: typeof AppMentorRouteRoute
+    }
     '/_app/_hrd/peserta_/$id': {
       id: '/_app/_hrd/peserta_/$id'
       path: '/peserta/$id'
@@ -399,6 +418,7 @@ interface AppMentorRouteRouteChildren {
   AppMentorDokumenRoute: typeof AppMentorDokumenRoute
   AppMentorEvaluasiRoute: typeof AppMentorEvaluasiRoute
   AppMentorLogbookRoute: typeof AppMentorLogbookRoute
+  AppMentorPresensiRoute: typeof AppMentorPresensiRoute
   AppMentorIndexRoute: typeof AppMentorIndexRoute
 }
 
@@ -407,6 +427,7 @@ const AppMentorRouteRouteChildren: AppMentorRouteRouteChildren = {
   AppMentorDokumenRoute: AppMentorDokumenRoute,
   AppMentorEvaluasiRoute: AppMentorEvaluasiRoute,
   AppMentorLogbookRoute: AppMentorLogbookRoute,
+  AppMentorPresensiRoute: AppMentorPresensiRoute,
   AppMentorIndexRoute: AppMentorIndexRoute,
 }
 

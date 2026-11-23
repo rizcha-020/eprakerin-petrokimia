@@ -1,3 +1,4 @@
+import { EarlyWarning } from "@/components/app/early-warning";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRight, Award, Clock, Plus, UserCheck, Users } from "lucide-react";
 import { useMemo } from "react";
@@ -91,6 +92,7 @@ function HrdDashboard() {
         </div>
       </section>
 
+      <EarlyWarning />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Total Pendaftar"

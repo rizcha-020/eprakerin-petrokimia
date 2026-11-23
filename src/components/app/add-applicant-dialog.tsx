@@ -31,6 +31,7 @@ const schema = z.object({
   institution: z.string().trim().min(3, "Instansi wajib diisi").max(120),
   major: z.string().trim().min(2, "Jurusan wajib diisi").max(100),
   program: z.enum(PROGRAMS, { message: "Pilih program magang" }),
+  researchTopic: z.string().trim().max(250),
   email: z.string().trim().email("Format email tidak valid").max(255),
   phone: z
     .string()
@@ -122,7 +123,7 @@ function FileDrop({
   );
 }
 
-const EMPTY = { name: "", nim: "", institution: "", major: "", program: "" as Program | "", email: "", phone: "" };
+const EMPTY = { name: "", nim: "", institution: "", major: "", program: "" as Program | "", email: "", phone: "", researchTopic: "" };
 
 export function AddApplicantDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (v: boolean) => void }) {
   const [form, setForm] = useState(EMPTY);
@@ -144,15 +145,18 @@ export function AddApplicantDialog({ open, onOpenChange }: { open: boolean; onOp
     const errs: Record<string, string> = {};
     if (!parsed.success) for (const i of parsed.error.issues) errs[String(i.path[0])] ??= i.message;
     for (const d of DOCS) if (!docs[d.key]) errs[d.key] = "Wajib diunggah";
+    if (form.program === "Penelitian / Skripsi" && !form.researchTopic.trim()) errs["researchTopic"] = "Judul Topik Penelitian wajib diisi";
     setErrors(errs);
     if (!parsed.success || Object.keys(errs).length) {
       toast.error("Periksa kembali isian formulir");
       return;
     }
+    if (!docs.ktm || !docs.transkrip || !docs.surat) return;
+    const completeDocs = { ktm: docs.ktm, transkrip: docs.transkrip, surat: docs.surat };
     updateDB((db) =>
       addApplicant(db, {
         ...parsed.data,
-        docs: { ktm: docs.ktm!, transkrip: docs.transkrip!, surat: docs.surat! },
+        docs: completeDocs,
       }),
     );
     toast.success("Pendaftaran baru masuk", { description: `${parsed.data.name} · status Menunggu` });
@@ -183,7 +187,7 @@ export function AddApplicantDialog({ open, onOpenChange }: { open: boolean; onOp
           </div>
           <DialogTitle className="text-xl font-extrabold">Tambah Pendaftaran</DialogTitle>
           <DialogDescription>
-            Simulasi pengajuan magang baru. Data akan masuk dengan status <b>Menunggu</b>.
+            Magang Mandiri tanpa uang saku untuk siswa SMK dan mahasiswa aktif.
           </DialogDescription>
         </DialogHeader>
 
@@ -226,6 +230,7 @@ export function AddApplicantDialog({ open, onOpenChange }: { open: boolean; onOp
               </Select>
               {errors["program"] && <p className="text-xs font-medium text-danger">{errors["program"]}</p>}
             </div>
+            {form.program === "Penelitian / Skripsi" && field("researchTopic", "Judul Topik Penelitian", { maxLength: 250 })}
             {field("email", "Email", { type: "email", placeholder: "nama@student.ac.id", maxLength: 255 })}
             {field("phone", "No. HP / WhatsApp", { placeholder: "081234567890", maxLength: 16 })}
           </div>

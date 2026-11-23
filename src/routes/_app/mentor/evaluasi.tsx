@@ -1,3 +1,4 @@
+import { ScoreBreakdown } from "@/components/app/score-breakdown";
 import { createFileRoute } from "@tanstack/react-router";
 import { CheckCircle2, Save } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -11,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
-import { averageScore, clampScore, evaluationOf, mentorParticipants, predikatFor, saveEvaluation } from "@/lib/domain";
+import { collaborativeScore, clampScore, evaluationOf, mentorParticipants, predikatFor, saveEvaluation } from "@/lib/domain";
 import { formatDate } from "@/lib/format";
 import { updateDB, useDB } from "@/lib/store";
 import type { EvaluationScores } from "@/lib/types";
@@ -34,7 +35,7 @@ export const Route = createFileRoute("/_app/mentor/evaluasi")({
 
 const FIELDS: { key: keyof EvaluationScores; label: string; desc: string }[] = [
   { key: "teknis", label: "Kompetensi Teknis", desc: "Penguasaan tugas & pemahaman proses kerja" },
-  { key: "disiplin", label: "Disiplin & Kehadiran", desc: "Ketepatan waktu, presensi, dan tanggung jawab" },
+  { key: "disiplin", label: "Sikap Kerja", desc: "Inisiatif, tanggung jawab, dan etika kerja" },
   { key: "kerjasama", label: "Kerjasama Tim", desc: "Komunikasi dan kolaborasi dengan karyawan" },
   { key: "k3", label: "Kepatuhan K3", desc: "Penggunaan APD dan kepatuhan prosedur keselamatan" },
 ];
@@ -58,7 +59,7 @@ function EvaluasiPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
-  const avg = averageScore(scores);
+  const avg = selected ? collaborativeScore(db,selected,scores).final : 0;
   const predikat = predikatFor(avg);
 
   const save = () => {
@@ -73,7 +74,7 @@ function EvaluasiPage() {
 
   return (
     <>
-      <PageHeader title="Evaluasi Peserta" description="Penilaian akhir peserta bimbingan. Nilai rata-rata dan predikat dihitung otomatis." />
+      <PageHeader title="Evaluasi Peserta" description="70% penilaian mentor + 30% kedisiplinan HRD." />
       {mine.length === 0 ? (
         <div className="surface"><EmptyState title="Belum ada peserta bimbingan" /></div>
       ) : (
@@ -154,6 +155,7 @@ function EvaluasiPage() {
                       />
                     </div>
                   ))}
+                  <ScoreBreakdown db={db} applicantId={current.id} scores={scores} />
                   <div className="space-y-1.5">
                     <Label htmlFor="ev-notes">Catatan Mentor</Label>
                     <Textarea id="ev-notes" value={notes} maxLength={500} onChange={(e) => setNotes(e.target.value)} placeholder="Kekuatan, area pengembangan, rekomendasi..." />
@@ -161,7 +163,7 @@ function EvaluasiPage() {
                 </div>
 
                 <div className="flex h-fit flex-col items-center rounded-2xl bg-gradient-welcome p-6 text-center text-brand-foreground shadow-elevated xl:sticky xl:top-24">
-                  <p className="text-xs font-semibold tracking-wide text-brand-foreground/75 uppercase">Nilai Rata-rata</p>
+                  <p className="text-xs font-semibold tracking-wide text-brand-foreground/75 uppercase">Nilai Akhir</p>
                   <p className="mt-2 text-5xl font-extrabold tabular-nums">{avg.toFixed(1)}</p>
                   <div className="mt-3 rounded-full bg-card px-1 py-0.5">
                     <PredikatBadge predikat={predikat} />

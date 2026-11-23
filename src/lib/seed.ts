@@ -1,4 +1,4 @@
-import { averageScore, certificateNumber, DAY, distanceMeters, PG_GEOFENCE, predikatFor } from "./domain";
+import { averageScore, certificateNumber, DAY, distanceMeters, PG_GEOFENCE, predikatFor, workdays, collaborativeScore } from "./domain";
 import { toISODate } from "./format";
 import type {
   Applicant,
@@ -28,21 +28,21 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  { id: "APL-001", name: "Nadia Putri Rahmawati", nim: "187221034", institution: "Universitas Airlangga", major: "S1 Kimia", program: "Magenta", status: "Diterima", appliedDaysAgo: 148, unit: "Laboratorium", mentorId: "MTR002", startOffset: -135, durationDays: 165 },
-  { id: "APL-002", name: "Aditya Pratama", nim: "5008211045", institution: "Institut Teknologi Sepuluh Nopember", major: "S1 Teknik Kimia", program: "MBKM", status: "Diterima", appliedDaysAgo: 140, unit: "Produksi II", mentorId: "MTR001", startOffset: -128, durationDays: 133 },
-  { id: "APL-003", name: "Rizky Ramadhan", nim: "5007211102", institution: "Institut Teknologi Sepuluh Nopember", major: "S1 Teknik Mesin", program: "Magenta", status: "Diterima", appliedDaysAgo: 128, unit: "Teknik & Pemeliharaan", mentorId: "MTR001", startOffset: -118, durationDays: 103 },
-  { id: "APL-004", name: "Salsabila Aulia", nim: "0071234567", institution: "SMK Negeri 1 Gresik", major: "Kimia Industri", program: "SMK Link & Match", status: "Diterima", appliedDaysAgo: 115, unit: "K3 & Lingkungan", mentorId: "MTR002", startOffset: -100, durationDays: 180 },
-  { id: "APL-005", name: "Reza Firmansyah", nim: "20051214033", institution: "Universitas Negeri Surabaya", major: "S1 Ilmu Komunikasi", program: "Magenta", status: "Ditolak", appliedDaysAgo: 95 },
-  { id: "APL-006", name: "Dimas Saputra", nim: "21050524012", institution: "Universitas Negeri Surabaya", major: "S1 Ilmu Komunikasi", program: "Reguler", status: "Diterima", appliedDaysAgo: 70, unit: "Komunikasi", mentorId: "MTR002", startOffset: -55, durationDays: 120 },
-  { id: "APL-007", name: "Intan Permata Sari", nim: "205060700111023", institution: "Universitas Brawijaya", major: "S1 Teknik Industri", program: "MBKM", status: "Diterima", appliedDaysAgo: 60, unit: "Administrasi & Keuangan", mentorId: "MTR001", startOffset: -45, durationDays: 150 },
-  { id: "APL-008", name: "Laila Maharani", nim: "2031110056", institution: "Politeknik Negeri Malang", major: "D3 Administrasi Bisnis", program: "Reguler", status: "Ditolak", appliedDaysAgo: 40 },
-  { id: "APL-009", name: "Fajar Hidayat", nim: "2141220087", institution: "Politeknik Negeri Malang", major: "D3 Teknik Kimia", program: "Vokasi D1", status: "Diterima", appliedDaysAgo: 25, unit: "Produksi II", mentorId: "MTR001", startOffset: 5, durationDays: 90, safety: "Belum" },
-  { id: "APL-010", name: "Bagus Wicaksono", nim: "2141160034", institution: "Politeknik Negeri Malang", major: "D3 Teknik Mesin", program: "Vokasi D1", status: "Dalam Review", appliedDaysAgo: 18 },
-  { id: "APL-011", name: "Putri Ayu Lestari", nim: "21040674055", institution: "Universitas Negeri Surabaya", major: "S1 Manajemen", program: "Reguler", status: "Dalam Review", appliedDaysAgo: 12 },
-  { id: "APL-012", name: "Muhammad Rafi Alfarizi", nim: "215060400111045", institution: "Universitas Brawijaya", major: "S1 Teknik Kimia", program: "Magenta", status: "Menunggu", appliedDaysAgo: 6 },
-  { id: "APL-013", name: "Anisa Nur Fadhilah", nim: "041911333021", institution: "Universitas Airlangga", major: "S1 Akuntansi", program: "Reguler", status: "Menunggu", appliedDaysAgo: 3 },
-  { id: "APL-014", name: "Yoga Prasetyo", nim: "0069876543", institution: "SMK Negeri 1 Gresik", major: "Teknik Pemesinan", program: "SMK Link & Match", status: "Menunggu", appliedDaysAgo: 2 },
-  { id: "APL-015", name: "Dewi Kartika Sari", nim: "5009211120", institution: "Institut Teknologi Sepuluh Nopember", major: "S1 Teknik Lingkungan", program: "MBKM", status: "Menunggu", appliedDaysAgo: 1 },
+  { id: "APL-001", name: "Nadia Putri Rahmawati", nim: "187221034", institution: "Universitas Airlangga", major: "S1 Kimia", program: "Magang Mandiri Mahasiswa", status: "Diterima", appliedDaysAgo: 148, unit: "Laboratorium", mentorId: "MTR002", startOffset: -135, durationDays: 165 },
+  { id: "APL-002", name: "Aditya Pratama", nim: "5008211045", institution: "Institut Teknologi Sepuluh Nopember", major: "S1 Teknik Kimia", program: "Kerja Praktik (KP)", status: "Diterima", appliedDaysAgo: 140, unit: "Produksi II", mentorId: "MTR001", startOffset: -128, durationDays: 133 },
+  { id: "APL-003", name: "Rizky Ramadhan", nim: "5007211102", institution: "Institut Teknologi Sepuluh Nopember", major: "S1 Teknik Mesin", program: "Magang Mandiri Mahasiswa", status: "Diterima", appliedDaysAgo: 128, unit: "Teknik & Pemeliharaan", mentorId: "MTR001", startOffset: -118, durationDays: 103 },
+  { id: "APL-004", name: "Salsabila Aulia", nim: "0071234567", institution: "SMK Negeri 1 Gresik", major: "Kimia Industri", program: "PKL SMK", status: "Diterima", appliedDaysAgo: 115, unit: "K3 & Lingkungan", mentorId: "MTR002", startOffset: -100, durationDays: 180 },
+  { id: "APL-005", name: "Reza Firmansyah", nim: "20051214033", institution: "Universitas Negeri Surabaya", major: "S1 Ilmu Komunikasi", program: "Magang Mandiri Mahasiswa", status: "Ditolak", appliedDaysAgo: 95 },
+  { id: "APL-006", name: "Dimas Saputra", nim: "21050524012", institution: "Universitas Negeri Surabaya", major: "S1 Ilmu Komunikasi", program: "Penelitian / Skripsi", status: "Diterima", appliedDaysAgo: 70, unit: "Komunikasi", mentorId: "MTR002", startOffset: -55, durationDays: 120 },
+  { id: "APL-007", name: "Intan Permata Sari", nim: "205060700111023", institution: "Universitas Brawijaya", major: "S1 Teknik Industri", program: "Kerja Praktik (KP)", status: "Diterima", appliedDaysAgo: 60, unit: "Administrasi & Keuangan", mentorId: "MTR001", startOffset: -45, durationDays: 150 },
+  { id: "APL-008", name: "Laila Maharani", nim: "2031110056", institution: "Politeknik Negeri Malang", major: "D3 Administrasi Bisnis", program: "Penelitian / Skripsi", status: "Ditolak", appliedDaysAgo: 40 },
+  { id: "APL-009", name: "Fajar Hidayat", nim: "2141220087", institution: "Politeknik Negeri Malang", major: "D3 Teknik Kimia", program: "Kerja Praktik (KP)", status: "Diterima", appliedDaysAgo: 25, unit: "Produksi II", mentorId: "MTR001", startOffset: 5, durationDays: 90, safety: "Belum" },
+  { id: "APL-010", name: "Bagus Wicaksono", nim: "2141160034", institution: "Politeknik Negeri Malang", major: "D3 Teknik Mesin", program: "Kerja Praktik (KP)", status: "Dalam Review", appliedDaysAgo: 18 },
+  { id: "APL-011", name: "Putri Ayu Lestari", nim: "21040674055", institution: "Universitas Negeri Surabaya", major: "S1 Manajemen", program: "Penelitian / Skripsi", status: "Dalam Review", appliedDaysAgo: 12 },
+  { id: "APL-012", name: "Muhammad Rafi Alfarizi", nim: "215060400111045", institution: "Universitas Brawijaya", major: "S1 Teknik Kimia", program: "Magang Mandiri Mahasiswa", status: "Menunggu", appliedDaysAgo: 6 },
+  { id: "APL-013", name: "Anisa Nur Fadhilah", nim: "041911333021", institution: "Universitas Airlangga", major: "S1 Akuntansi", program: "Penelitian / Skripsi", status: "Menunggu", appliedDaysAgo: 3 },
+  { id: "APL-014", name: "Yoga Prasetyo", nim: "0069876543", institution: "SMK Negeri 1 Gresik", major: "Teknik Pemesinan", program: "PKL SMK", status: "Menunggu", appliedDaysAgo: 2 },
+  { id: "APL-015", name: "Dewi Kartika Sari", nim: "5009211120", institution: "Institut Teknologi Sepuluh Nopember", major: "S1 Teknik Lingkungan", program: "Kerja Praktik (KP)", status: "Menunggu", appliedDaysAgo: 1 },
 ];
 
 const LOGS: [string, number, string, string, number, "Menunggu" | "Disetujui"][] = [
@@ -79,7 +79,7 @@ export function createSeed(now = new Date()): DB {
     const accepted = r.status === "Diterima";
     const start = accepted ? new Date(today.getTime() + (r.startOffset ?? 0) * DAY) : undefined;
     const end = start ? new Date(start.getTime() + (r.durationDays ?? 90) * DAY) : undefined;
-    const slug = r.name.split(" ")[0]!.toLowerCase();
+    const slug = (r.name.split(" ")[0] ?? "peserta").toLowerCase();
     return {
       id: r.id,
       name: r.name,
@@ -106,6 +106,9 @@ export function createSeed(now = new Date()): DB {
           ? new Date(start.getTime() - 2 * DAY).toISOString()
           : undefined,
       updatedAt: appliedAt,
+      lifecycle: r.id === "APL-003" ? "Selesai (Alumni)" : "Aktif",
+      safetyScore: accepted && r.safety !== "Belum" ? 100 : 0,
+      researchTopic: r.program === "Penelitian / Skripsi" ? "Analisis efisiensi proses dan pengembangan layanan PT Petrokimia Gresik" : undefined,
     };
   });
 
@@ -126,41 +129,16 @@ export function createSeed(now = new Date()): DB {
     };
   });
 
-  // Presensi GPS: 6 hari kerja terakhir untuk peserta yang sedang berjalan.
   const rnd = seededRandom(42);
   const attendance: Attendance[] = [];
-  const running = applicants.filter(
-    (a) =>
-      a.status === "Diterima" &&
-      a.startDate &&
-      a.endDate &&
-      new Date(a.startDate) <= today &&
-      new Date(a.endDate) >= today,
-  );
   let n = 0;
-  for (let d = 0, worked = 0; worked < 6 && d < 12; d++) {
-    const day = new Date(today.getTime() - d * DAY);
-    if (day.getDay() === 0 || day.getDay() === 6) continue;
-    worked++;
-    for (const a of running) {
-      if (d === 0 && a.id === "APL-006") continue; // belum presensi hari ini
-      const outside = a.id === "APL-006" && worked === 3;
-      const dist = outside ? 900 + rnd() * 400 : 40 + rnd() * 380;
-      const angle = rnd() * Math.PI * 2;
-      const lat = PG_GEOFENCE.lat + (Math.sin(angle) * dist) / 111_320;
-      const lng =
-        PG_GEOFENCE.lng + (Math.cos(angle) * dist) / (111_320 * Math.cos((PG_GEOFENCE.lat * Math.PI) / 180));
-      const inMin = 20 + Math.floor(rnd() * 38);
-      attendance.push({
-        id: `ATT-${String(++n).padStart(3, "0")}`,
-        applicantId: a.id,
-        date: toISODate(day),
-        checkIn: `07:${String(inMin).padStart(2, "0")}`,
-        checkOut: d === 0 ? undefined : `16:${String(Math.floor(rnd() * 30)).padStart(2, "0")}`,
-        lat: Number(lat.toFixed(6)),
-        lng: Number(lng.toFixed(6)),
-        distanceM: distanceMeters(lat, lng),
-      });
+  for (const a of applicants.filter(a => a.status === "Diterima")) {
+    const days = workdays(a,now);
+    for (const [index,date] of days.entries()) {
+      if (a.id === "APL-006" && index % 4 === 0) continue;
+      const lat = PG_GEOFENCE.lat + (rnd()-.5)*.001;
+      const lng = PG_GEOFENCE.lng + (rnd()-.5)*.001;
+      attendance.push({id:`ATT-${String(++n).padStart(4,"0")}`,applicantId:a.id,date,checkIn:index%5===0?"07:25":"07:05",checkOut:index%7===0?"15:45":"16:00",lat,lng,distanceM:distanceMeters(lat,lng)});
     }
   }
 
@@ -190,14 +168,22 @@ export function createSeed(now = new Date()): DB {
   ];
 
   const issued = ago(12, 10);
-  return {
+  const db: DB = {
     version: 1,
     applicants,
     logbooks,
     attendance,
     evaluations,
+    leaves: [
+      { id:"IZN-001", applicantId:"APL-002", kind:"Sakit", startDate:toISODate(ago(2)), endDate:toISODate(ago(1)), reason:"Istirahat sesuai anjuran dokter", attachment:{fileName:"Surat_Dokter_Demo.pdf",demo:true}, mentorStatus:"Menunggu",hrdStatus:"Menunggu",submittedAt:ago(3).toISOString() },
+      { id:"IZN-002", applicantId:"APL-007", kind:"Dispensasi Akademik", startDate:toISODate(ago(1)), endDate:toISODate(ago(1)), reason:"Seminar wajib kampus", attachment:{fileName:"Surat_Dispensasi_Kampus_Demo.pdf",demo:true}, mentorStatus:"Menunggu",hrdStatus:"Menunggu",submittedAt:ago(2).toISOString() },
+      { id:"IZN-003", applicantId:"APL-004", kind:"Dispensasi Akademik", startDate:toISODate(ago(0)), endDate:toISODate(ago(0)), reason:"Ujian kompetensi sekolah", attachment:{fileName:"Surat_Dispensasi_SMK_Demo.pdf",demo:true}, mentorStatus:"Menunggu",hrdStatus:"Menunggu",submittedAt:ago(1).toISOString() },
+      { id:"IZN-004", applicantId:"APL-006", kind:"Izin", startDate:toISODate(ago(4)), endDate:toISODate(ago(4)), reason:"Keperluan keluarga", mentorStatus:"Menunggu",hrdStatus:"Menunggu",submittedAt:ago(5).toISOString() },
+    ],
     certificates: [
       { applicantId: "APL-003", number: certificateNumber(1, issued), issuedAt: issued.toISOString(), issuedBy: "HRD001" },
     ],
   };
+  db.evaluations = db.evaluations.map(e => { const average = collaborativeScore(db,e.applicantId,e,now).final; return {...e,average,predikat:predikatFor(average)}; });
+  return db;
 }

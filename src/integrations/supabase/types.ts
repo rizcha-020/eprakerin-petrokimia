@@ -370,6 +370,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      attendance_metrics: {
+        Args: { _id: string; _today?: string }
+        Returns: Json
+      }
       current_employee_id: { Args: never; Returns: string }
       has_role: {
         Args: {
@@ -379,6 +383,10 @@ export type Database = {
         Returns: boolean
       }
       is_my_participant: { Args: { _applicant_id: string }; Returns: boolean }
+      issue_internship_certificate: {
+        Args: { _id: string }
+        Returns: undefined
+      }
       reset_demo_data: { Args: { payload: Json }; Returns: undefined }
       verify_certificate: {
         Args: { _slug: string }

@@ -49,6 +49,7 @@ function ParticipantDetail() {
       </div>
       <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:min-w-72"><div><dt className="text-muted-foreground">Program</dt><dd className="mt-1 font-bold">{a.program}</dd></div><div><dt className="text-muted-foreground">Unit Penempatan</dt><dd className="mt-1 font-bold">{a.unit ?? "Belum ditempatkan"}</dd></div></dl>
     </section>
+    {a.program === "Penelitian / Skripsi" && <section className="border-y py-5"><h2 className="font-bold">Judul Topik Penelitian</h2><p className="mt-2 text-sm">{a.researchTopic || "Belum diisi"}</p></section>}
     <div className="grid gap-5 xl:grid-cols-2">
       <section className="surface p-6"><h2 className="mb-5 text-lg font-bold">Checklist K3 &amp; Dokumen</h2><ul className="space-y-4">
         {participantChecklist(a, now).map((item) => <li key={item.label} className="flex items-start gap-3 text-sm">

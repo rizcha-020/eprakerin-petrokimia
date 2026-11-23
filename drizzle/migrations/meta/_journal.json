@@ -8,6 +8,13 @@
       "when": 1795409436470,
       "tag": "0000_mandiri_fields_leave",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795409646467,
+      "tag": "0001_mandiri_enforce_rules",
+      "breakpoints": true
     }
   ]
 }
