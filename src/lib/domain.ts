@@ -8,6 +8,7 @@ import type {
   Evaluation,
   EvaluationScores,
   LogbookStatus,
+  Attendance, LeaveRequest, Role,
   Predikat,
   Program,
   Unit,
@@ -16,7 +17,7 @@ import type {
 
 export const DAY = 86_400_000;
 /** Area pabrik PT Petrokimia Gresik (titik pusat geofence presensi). */
-export const PG_GEOFENCE = { lat: -7.1535, lng: 112.6451, radiusM: 500 };
+export const PG_GEOFENCE = { lat: -7.1535, lng: 112.6451, radiusM: 200 };
 
 export function uid(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
@@ -53,12 +54,13 @@ export function internshipProgress(a: Applicant, now = new Date()) {
 }
 
 export function isRunning(a: Applicant, now = new Date()) {
-  if (a.status !== "Diterima" || !a.startDate || !a.endDate) return false;
+  if (a.lifecycle === "Selesai (Alumni)" || a.status !== "Diterima" || !a.startDate || !a.endDate) return false;
   const t = now.getTime();
   return t >= new Date(a.startDate).getTime() && t <= new Date(a.endDate).getTime();
 }
 
 export function participantPhase(a: Applicant, now = new Date()) {
+  if (a.lifecycle === "Selesai (Alumni)") return "Selesai (Alumni)" as const;
   const p = internshipProgress(a, now);
   if (p === 0) return "Belum Mulai" as const;
   if (p === 100) return "Selesai" as const;
@@ -130,7 +132,7 @@ export function monthlyRegistrations(applicants: Applicant[], now = new Date(), 
 export function hrdStats(db: DB, now = new Date()) {
   const counts = statusCounts(db.applicants);
   const months = monthlyRegistrations(db.applicants, now, 2);
-  const [prev, curr] = [months[0]!.count, months[1]!.count];
+  const [prev, curr] = [months[0]?.count ?? 0, months[1]?.count ?? 0];
   const trendPct = prev === 0 ? (curr > 0 ? 100 : 0) : Math.round(((curr - prev) / prev) * 100);
   const accepted = acceptedParticipants(db);
   const certified = new Set(db.certificates.map((c) => c.applicantId));
@@ -141,7 +143,7 @@ export function hrdStats(db: DB, now = new Date()) {
     waiting: counts.Menunggu + counts["Dalam Review"],
     newWaiting: counts.Menunggu,
     inReview: counts["Dalam Review"],
-    active: counts.Diterima,
+    active: accepted.filter((a) => a.lifecycle !== "Selesai (Alumni)").length,
     running: accepted.filter((a) => isRunning(a, now)).length,
     certificates: db.certificates.length,
     pendingCertificates: db.evaluations.filter((e) => !certified.has(e.applicantId)).length,
@@ -196,15 +198,19 @@ export interface NewApplicantInput {
   email: string;
   phone: string;
   docs: { ktm: UploadedDoc; transkrip: UploadedDoc; surat: UploadedDoc };
+  researchTopic?: string | undefined;
 }
 
 export function addApplicant(db: DB, input: NewApplicantInput, now = new Date()): DB {
+  if (input.program === "Penelitian / Skripsi" && !input.researchTopic?.trim()) throw new Error("Judul Topik Penelitian wajib diisi.");
   const a: Applicant = {
     id: uid("APL"),
     ...input,
     appliedAt: now.toISOString(),
     status: "Menunggu",
     safetyInduction: "Belum",
+    lifecycle: "Aktif",
+    safetyScore: 0,
     updatedAt: now.toISOString(),
   };
   return { ...db, applicants: [a, ...db.applicants] };
@@ -232,6 +238,7 @@ export function validateDecision(d: DecisionInput): string | null {
 export function decideApplicant(db: DB, id: string, d: DecisionInput, now = new Date()): DB {
   const err = validateDecision(d);
   if (err) throw new Error(err);
+  if (d.status === "Diterima" && mentorQuota(db, d.mentorId ?? "", id).full) throw new Error("Kuota mentor penuh (5/5 Peserta)");
   return {
     ...db,
     applicants: db.applicants.map((a) => {
@@ -248,7 +255,7 @@ export function decideApplicant(db: DB, id: string, d: DecisionInput, now = new 
           updatedAt: now.toISOString(),
         };
       }
-      const start = new Date(d.startDate!);
+      const start = new Date(d.startDate ?? "");
       const end = new Date(start);
       end.setMonth(end.getMonth() + (d.durationMonths ?? 3));
       return {
@@ -273,6 +280,7 @@ export function setSafetyInduction(db: DB, id: string, passed: boolean, now = ne
         ? {
             ...a,
             safetyInduction: passed ? "Lulus" : "Belum",
+            safetyScore: passed ? 100 : 0,
             safetyDate: passed ? now.toISOString() : undefined,
           }
         : a,
@@ -315,7 +323,7 @@ export function saveEvaluation(
     kerjasama: clampScore(scores.kerjasama),
     k3: clampScore(scores.k3),
   };
-  const average = averageScore(clean);
+  const average = collaborativeScore(db, applicantId, clean, now).final;
   const ev: Evaluation = {
     applicantId,
     mentorId,
@@ -342,14 +350,15 @@ export function issueCertificate(
   now = new Date(),
 ): DB {
   if (certificateOf(db, applicantId)) return db;
-  if (!evaluationOf(db, applicantId)) throw new Error("Peserta belum dinilai oleh mentor.");
+  const reasons = certificateBlockers(db, applicantId, now);
+  if (reasons.length) throw new Error(reasons.join(" · "));
   const cert: Certificate = {
     applicantId,
     number: certificateNumber(db.certificates.length + 1, now),
     issuedAt: now.toISOString(),
     issuedBy,
   };
-  return { ...db, certificates: [...db.certificates, cert] };
+  return { ...db, applicants: db.applicants.map(a => a.id === applicantId ? { ...a, lifecycle: "Selesai (Alumni)", updatedAt: now.toISOString() } : a), certificates: [...db.certificates, cert] };
 }
 
 /* ---------------- Detail peserta ---------------- */
@@ -424,12 +433,12 @@ export function participantJourney(db: DB, a: Applicant, now = new Date()): Jour
     {
       label: "Magang Berjalan",
       date: a.startDate,
-      state: !placed ? "upcoming" : phase === "Selesai" ? "done" : phase === "Berjalan" ? "active" : "upcoming",
+      state: !placed ? "upcoming" : (phase === "Selesai" || phase === "Selesai (Alumni)") ? "done" : phase === "Berjalan" ? "active" : "upcoming",
     },
     {
       label: "Penilaian & Sertifikat",
       date: cert?.issuedAt ?? ev?.evaluatedAt ?? a.endDate,
-      state: cert ? "done" : placed && (ev || phase === "Selesai") ? "active" : "upcoming",
+      state: cert ? "done" : placed && (ev || (phase === "Selesai" || phase === "Selesai (Alumni)")) ? "active" : "upcoming",
     },
   ];
 }
@@ -444,4 +453,89 @@ export function internshipWeek(a: Applicant, now = new Date()) {
 /** Slug URL verifikasi untuk nomor sertifikat ("001/PG-LnD/..." -> "001-PG-LnD-..."). */
 export function certificateSlug(number: string) {
   return number.replaceAll("/", "-");
+}
+
+/* Workday calendar: Monday–Friday, period start through current WIB day. */
+export function wibDate(now = new Date()) { return new Date(now.getTime() + 7 * 3600000).toISOString().slice(0,10); }
+export function workdays(a: Applicant, now = new Date()) {
+  if (!a.startDate || !a.endDate) return [];
+  const end = [wibDate(new Date(a.endDate)), wibDate(now)].sort()[0] ?? "";
+  const result: string[] = [];
+  for (let d = new Date(`${wibDate(new Date(a.startDate))}T00:00:00Z`); d.toISOString().slice(0,10) <= end; d = new Date(d.getTime() + DAY)) {
+    if (d.getUTCDay() !== 0 && d.getUTCDay() !== 6) result.push(d.toISOString().slice(0,10));
+  }
+  return result;
+}
+export function validLeave(db: DB, id: string, date: string) {
+  return db.leaves.some(l => l.applicantId === id && l.startDate <= date && l.endDate >= date && l.mentorStatus === "Disetujui" && l.hrdStatus === "Disetujui");
+}
+export function attendanceSummary(db: DB, id: string, now = new Date()) {
+  const a = db.applicants.find(p => p.id === id);
+  const days = a ? workdays(a, now) : [];
+  const records = days.flatMap(day => { const r = db.attendance.find(x => x.applicantId === id && x.date === day && isInsideGeofence(x.distanceM)); return r ? [r] : []; });
+  const excused = days.filter(d => !records.some(r => r.date === d) && validLeave(db,id,d)).length;
+  const late = records.filter(r => timeMinutes(r.checkIn) > 435).length;
+  const percentage = days.length ? Math.round((records.length + excused) / days.length * 10000) / 100 : 0;
+  const punctuality = records.length ? Math.round((records.length-late)/records.length*10000)/100 : 0;
+  return { total: days.length, present: records.length, excused, alpha: days.length-records.length-excused, late, percentage, punctuality, safety: a?.safetyScore ?? (a?.safetyInduction === "Lulus" ? 100 : 0) };
+}
+export function timeMinutes(time: string) { const [h,m] = time.split(":").map(Number); return (h ?? 0)*60+(m ?? 0); }
+export function attendanceTiming(record: Attendance, allowedEarly = false) {
+  const lateMinutes = Math.max(0,timeMinutes(record.checkIn)-435);
+  return { lateMinutes, status: lateMinutes ? "Terlambat" : "Hadir Tepat Waktu", early: !!record.checkOut && timeMinutes(record.checkOut)<960 && !allowedEarly };
+}
+export function checkIn(db: DB, input: Omit<Attendance,"id" | "distanceM">): DB {
+  const distanceM = distanceMeters(input.lat,input.lng);
+  // Use unrounded distance at boundary to prevent 200.4m being accepted.
+  const c = PG_GEOFENCE; const rad = Math.PI/180;
+  const raw = 6371000*2*Math.asin(Math.sqrt(Math.sin((input.lat-c.lat)*rad/2)**2+Math.cos(c.lat*rad)*Math.cos(input.lat*rad)*Math.sin((input.lng-c.lng)*rad/2)**2));
+  if (!Number.isFinite(raw) || Math.abs(input.lat)>90 || Math.abs(input.lng)>180 || raw>200) throw new Error("Di Luar Radius Area Pabrik");
+  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.checkIn) || timeMinutes(input.checkIn)<420 || timeMinutes(input.checkIn)>960) throw new Error("Check-in hanya 07.00 - 16.00 WIB");
+  if (db.attendance.some(r => r.applicantId===input.applicantId && r.date===input.date)) throw new Error("Sudah check-in hari ini");
+  if (input.checkOut && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.checkOut) || timeMinutes(input.checkOut)<timeMinutes(input.checkIn))) throw new Error("Jam pulang tidak valid");
+  return { ...db, attendance: [...db.attendance,{...input,id:uid("ATT"),distanceM}] };
+}
+export function collaborativeScore(db: DB, id: string, scores: EvaluationScores, now = new Date()) {
+  const summary = attendanceSummary(db,id,now);
+  const mentor = averageScore(scores);
+  const discipline = Math.round((summary.percentage*.5+summary.punctuality*.3+summary.safety*.2)*100)/100;
+  const mentorContribution = Math.round(mentor*.7*100)/100;
+  const hrdContribution = Math.round(discipline*.3*100)/100;
+  return { ...summary, mentor, discipline, mentorContribution, hrdContribution, final: Math.round((mentor*.7+discipline*.3)*100)/100 };
+}
+export function certificateBlockers(db: DB, id: string, now = new Date()) {
+  const reasons: string[] = [];
+  if (!evaluationOf(db,id)) reasons.push("Peserta belum dinilai oleh mentor.");
+  if (attendanceSummary(db,id,now).percentage < 80) reasons.push("Kehadiran kurang dari 80%");
+  if (db.logbooks.some(l => l.applicantId===id && (l.status==="Menunggu" || l.status==="Revisi"))) reasons.push("Masih ada logbook Menunggu/Revisi");
+  return reasons;
+}
+export function mentorQuota(db: DB, mentorId: string, excludeId?: string) {
+  const used = db.applicants.filter(a => a.id!==excludeId && a.status==="Diterima" && a.lifecycle!=="Selesai (Alumni)" && a.mentorId===mentorId).length;
+  return { used, capacity: 5, full: used>=5 };
+}
+export function earlyWarnings(db: DB, mentorId?: string, now = new Date()) {
+  return db.applicants.filter(a => a.status==="Diterima" && a.lifecycle!=="Selesai (Alumni)" && (!mentorId || a.mentorId===mentorId)).flatMap(a => {
+    const alpha = attendanceSummary(db,a.id,now).alpha;
+    const last = db.logbooks.filter(l => l.applicantId===a.id).map(l => l.date).sort().at(-1) ?? (a.startDate ? wibDate(new Date(a.startDate)) : wibDate(now));
+    const overdue = Math.floor((new Date(`${wibDate(now)}T00:00:00Z`).getTime()-new Date(`${last}T00:00:00Z`).getTime())/DAY);
+    const reasons = [...(alpha>=3 ? [`Alpha ${alpha} kali`] : []), ...(overdue>5 ? [`Logbook tertunggak ${overdue} hari`] : [])];
+    return reasons.length ? [{ applicantId:a.id, name:a.name, reasons }] : [];
+  });
+}
+export function leaveStatus(l: LeaveRequest) {
+  if (l.mentorStatus==="Ditolak" || l.hrdStatus==="Ditolak") return "Ditolak";
+  if (l.mentorStatus==="Disetujui" && l.hrdStatus==="Disetujui") return "Disetujui HRD - Sah";
+  return "Menunggu Verifikasi";
+}
+export function addLeave(db: DB, input: Pick<LeaveRequest,"applicantId" | "kind" | "startDate" | "endDate" | "reason" | "attachment">, now = new Date()): DB {
+  if (!input.reason.trim() || !input.startDate || !input.endDate || input.endDate<input.startDate) throw new Error("Periksa periode dan alasan izin");
+  if (input.kind!=="Izin" && !input.attachment) throw new Error("Bukti surat wajib dilampirkan");
+  return { ...db, leaves:[{...input,id:uid("IZN"),mentorStatus:"Menunggu",hrdStatus:"Menunggu",submittedAt:now.toISOString()},...db.leaves] };
+}
+export function reviewLeave(db: DB, id: string, role: Role, employeeId: string, approve: boolean, note = "", now = new Date()): DB {
+  const l = db.leaves.find(x=>x.id===id); if (!l) throw new Error("Pengajuan tidak ditemukan");
+  if (role==="mentor" && (!mentorParticipants(db,employeeId).some(a=>a.id===l.applicantId) || l.mentorStatus!=="Menunggu")) throw new Error("Bukan pengajuan bimbingan Anda atau sudah ditinjau");
+  if (role==="hrd" && (l.mentorStatus!=="Disetujui" || l.hrdStatus!=="Menunggu")) throw new Error("Menunggu persetujuan mentor");
+  return {...db, leaves:db.leaves.map(x=>x.id!==id?x:role==="mentor"?{...x,mentorStatus:approve?"Disetujui":"Ditolak",mentorNote:note,mentorReviewedAt:now.toISOString()}:{...x,hrdStatus:approve?"Disetujui":"Ditolak",hrdNote:note,hrdReviewedAt:now.toISOString()})};
 }

@@ -11,7 +11,7 @@ export interface Employee {
 export const APPLICANT_STATUSES = ["Menunggu", "Dalam Review", "Diterima", "Ditolak"] as const;
 export type ApplicantStatus = (typeof APPLICANT_STATUSES)[number];
 
-export const PROGRAMS = ["Magenta", "MBKM", "Vokasi D1", "SMK Link & Match", "Reguler"] as const;
+export const PROGRAMS = ["PKL SMK", "Kerja Praktik (KP)", "Magang Mandiri Mahasiswa", "Penelitian / Skripsi"] as const;
 export type Program = (typeof PROGRAMS)[number];
 
 export const UNITS = [
@@ -63,6 +63,9 @@ export interface Applicant {
   safetyInduction: "Lulus" | "Belum";
   safetyDate?: string | undefined;
   statusNote?: string | undefined;
+  researchTopic?: string | undefined;
+  safetyScore?: number | undefined;
+  lifecycle?: "Aktif" | "Selesai (Alumni)" | undefined;
   updatedAt: string;
 }
 
@@ -124,4 +127,16 @@ export interface DB {
   attendance: Attendance[];
   evaluations: Evaluation[];
   certificates: Certificate[];
+  leaves: LeaveRequest[];
+}
+
+export type LeaveKind = "Izin" | "Sakit" | "Dispensasi Akademik";
+export interface LeaveEvidence { fileName: string; path?: string; demo?: boolean; }
+export interface LeaveRequest {
+  id: string; applicantId: string; kind: LeaveKind; startDate: string; endDate: string; reason: string;
+  attachment?: LeaveEvidence | undefined;
+  mentorStatus: "Menunggu" | "Disetujui" | "Ditolak";
+  hrdStatus: "Menunggu" | "Disetujui" | "Ditolak";
+  mentorNote?: string | undefined; hrdNote?: string | undefined;
+  submittedAt: string; mentorReviewedAt?: string | undefined; hrdReviewedAt?: string | undefined;
 }

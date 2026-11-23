@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795409436470,
+      "tag": "0000_mandiri_fields_leave",
+      "breakpoints": true
+    }
+  ]
 }

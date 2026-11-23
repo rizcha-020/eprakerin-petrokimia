@@ -22,14 +22,17 @@ export type Database = {
           end_date: string | null
           id: string
           institution: string
+          lifecycle: string
           major: string
           mentor_id: string | null
           name: string
           nim: string
           phone: string
           program: string
+          research_topic: string | null
           safety_date: string | null
           safety_induction: string
+          safety_score: number
           start_date: string | null
           status: string
           status_note: string | null
@@ -43,14 +46,17 @@ export type Database = {
           end_date?: string | null
           id: string
           institution: string
+          lifecycle?: string
           major: string
           mentor_id?: string | null
           name: string
           nim: string
           phone: string
           program: string
+          research_topic?: string | null
           safety_date?: string | null
           safety_induction?: string
+          safety_score?: number
           start_date?: string | null
           status?: string
           status_note?: string | null
@@ -64,14 +70,17 @@ export type Database = {
           end_date?: string | null
           id?: string
           institution?: string
+          lifecycle?: string
           major?: string
           mentor_id?: string | null
           name?: string
           nim?: string
           phone?: string
           program?: string
+          research_topic?: string | null
           safety_date?: string | null
           safety_induction?: string
+          safety_score?: number
           start_date?: string | null
           status?: string
           status_note?: string | null
@@ -227,6 +236,65 @@ export type Database = {
             foreignKeyName: "evaluations_applicant_id_fkey"
             columns: ["applicant_id"]
             isOneToOne: true
+            referencedRelation: "applicants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      leave_requests: {
+        Row: {
+          applicant_id: string
+          attachment: Json | null
+          end_date: string
+          hrd_note: string | null
+          hrd_reviewed_at: string | null
+          hrd_status: string
+          id: string
+          kind: string
+          mentor_note: string | null
+          mentor_reviewed_at: string | null
+          mentor_status: string
+          reason: string
+          start_date: string
+          submitted_at: string
+        }
+        Insert: {
+          applicant_id: string
+          attachment?: Json | null
+          end_date: string
+          hrd_note?: string | null
+          hrd_reviewed_at?: string | null
+          hrd_status?: string
+          id: string
+          kind: string
+          mentor_note?: string | null
+          mentor_reviewed_at?: string | null
+          mentor_status?: string
+          reason: string
+          start_date: string
+          submitted_at?: string
+        }
+        Update: {
+          applicant_id?: string
+          attachment?: Json | null
+          end_date?: string
+          hrd_note?: string | null
+          hrd_reviewed_at?: string | null
+          hrd_status?: string
+          id?: string
+          kind?: string
+          mentor_note?: string | null
+          mentor_reviewed_at?: string | null
+          mentor_status?: string
+          reason?: string
+          start_date?: string
+          submitted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leave_requests_applicant_id_fkey"
+            columns: ["applicant_id"]
+            isOneToOne: false
             referencedRelation: "applicants"
             referencedColumns: ["id"]
           },
