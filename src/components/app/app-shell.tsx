@@ -241,7 +241,7 @@ export function AppShell({ user, children }: { user: Employee; children: ReactNo
     <SidebarProvider>
       <div className="flex min-h-screen w-full">
         <AppSidebar user={user} />
-        <SidebarInset className="bg-background">
+        <SidebarInset className="min-w-0 bg-background">
           <Topbar user={user} />
           <main className="mx-auto w-full max-w-[1400px] flex-1 space-y-6 p-4 sm:p-6 lg:p-8">
             {children}

@@ -198,7 +198,7 @@ export function ApplicantDetailSheet({ applicantId, onClose }: { applicantId: st
                         <SelectContent>
                           {MENTORS.map((m) => (
                             <SelectItem key={m.id} value={m.id} disabled={mentorQuota(db,m.id,a.id).full}>
-                              {unit || m.unit} - {m.name} ({mentorQuota(db,m.id,a.id).used}/5 Peserta){mentorQuota(db,m.id,a.id).full ? " · Penuh" : ""}
+                              {m.unit} - {m.name} ({mentorQuota(db,m.id,a.id).used}/5 Peserta){mentorQuota(db,m.id,a.id).full ? " · Penuh" : ""}
                             </SelectItem>
                           ))}
                         </SelectContent>

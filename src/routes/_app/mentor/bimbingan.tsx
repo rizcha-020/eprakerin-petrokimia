@@ -48,7 +48,7 @@ function BimbinganPage() {
                     <p className="truncate font-bold">{a.name}</p>
                     <p className="truncate text-xs text-muted-foreground">{a.nim} · {a.major}</p>
                   </div>
-                  <Badge variant={phase === "Berjalan" ? "success" : phase === "Selesai" ? "neutral" : "info"}>{phase}</Badge>
+                  <Badge variant={phase === "Berjalan" ? "success" : phase === "Selesai" || phase === "Selesai (Alumni)" ? "neutral" : "info"}>{phase}</Badge>
                 </div>
                 <div className="mt-4 space-y-2 text-xs text-muted-foreground">
                   <p className="flex items-center gap-2"><Building2 className="size-3.5 text-success" /> {a.institution} · {a.program}</p>

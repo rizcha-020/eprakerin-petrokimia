@@ -1,4 +1,3 @@
-import { EarlyWarning } from "@/components/app/early-warning";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { AlertTriangle, ArrowRight, ClipboardCheck, NotebookPen, PlayCircle, ShieldAlert, Star, Users } from "lucide-react";
 
@@ -6,7 +5,7 @@ import { InitialsAvatar } from "@/components/app/initials-avatar";
 import { EmptyState } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
 import { LogbookBadge } from "@/components/app/status-badge";
-import { mentorLogbooks, mentorParticipants, mentorStats } from "@/lib/domain";
+import { earlyWarnings, mentorLogbooks, mentorParticipants, mentorStats } from "@/lib/domain";
 import { formatToday, relativeTime } from "@/lib/format";
 import { useDB } from "@/lib/store";
 import { useCurrentUser } from "@/lib/use-current-user";
@@ -30,6 +29,7 @@ function MentorDashboard() {
   const user = useCurrentUser();
   const stats = mentorStats(db, user.id);
   const mine = mentorParticipants(db, user.id);
+  const warnings = earlyWarnings(db, user.id);
   const byId = new Map(mine.map((a) => [a.id, a]));
 
   const activity = [
@@ -70,7 +70,6 @@ function MentorDashboard() {
         </p>
       </div>
 
-      <EarlyWarning mentorId={user.id} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard label="Peserta Bimbingan" value={stats.participants} icon={Users} tone="brand" hint="Ditugaskan oleh HRD" />
         <StatCard label="Logbook Menunggu" value={stats.pendingLogbooks} icon={NotebookPen} tone="gold" hint="Perlu direview" delay={60} />
@@ -110,9 +109,22 @@ function MentorDashboard() {
         <div className="animate-rise rounded-[var(--radius)] border border-primary/20 bg-primary-soft p-5 shadow-card">
           <h2 className="font-bold text-brand">Perlu Perhatian</h2>
           <p className="text-xs text-muted-foreground">Dihitung otomatis dari data bimbingan</p>
-          {attention.length === 0 ? (
+          {warnings.length > 0 && (
+            <ul className="mt-4 space-y-2">
+              {warnings.map((w) => (
+                <li key={w.applicantId} className="rounded-xl border border-danger/30 bg-danger-soft p-3 text-sm text-danger">
+                  <p className="flex items-center gap-1.5 font-bold">
+                    <AlertTriangle className="size-4 shrink-0" />
+                    {w.name}
+                  </p>
+                  <p className="mt-0.5 text-xs">{w.reasons.join(" · ")}</p>
+                </li>
+              ))}
+            </ul>
+          )}
+          {attention.length === 0 && warnings.length === 0 ? (
             <p className="mt-6 text-sm font-semibold text-success">✓ Semua tugas bimbingan sudah ditindaklanjuti.</p>
-          ) : (
+          ) : attention.length > 0 ? (
             <ul className="mt-4 space-y-2">
               {attention.map((x) => (
                 <li key={x.text}>
@@ -129,7 +141,7 @@ function MentorDashboard() {
                 </li>
               ))}
             </ul>
-          )}
+          ) : null}
         </div>
       </div>
     </>

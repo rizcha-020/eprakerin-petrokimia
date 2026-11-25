@@ -4,8 +4,8 @@
 - [x] Verify employee login, shared persistence, realtime updates, and demo reset.
 - [x] Run existing tests and check desktop/mobile views.
 - [x] Bootstrap the remixed backend: staff accounts, linked logins, and sample data loaded.
-- [ ] Update official unpaid programs, research topics and demo data.
-- [ ] Enforce GPS, attendance timing, two-stage permissions and collaborative scores.
-- [ ] Enforce quotas, alerts, certificate eligibility and automatic alumni.
-- [ ] Verify rules and signed-in HRD/mentor flows.
+- [x] Update official unpaid programs, research topics and demo data.
+- [x] Enforce GPS, attendance timing, two-stage permissions and collaborative scores.
+- [x] Enforce quotas, alerts, certificate eligibility and automatic alumni.
+- [x] Verify rules and signed-in HRD/mentor flows.
 - [ ] Publish the app and confirm the live URL serves the same data.

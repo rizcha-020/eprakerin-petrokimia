@@ -131,7 +131,7 @@ function PenilaianPage() {
                             <td key={i} className="px-2 py-3 text-center tabular-nums">{v}</td>
                           ))}
                           <td className="px-2 py-3 text-center font-extrabold text-success tabular-nums">{e.average.toFixed(1)}</td>
-                          <td className="px-5 py-3"><PredikatBadge predikat={e.predikat} /><details className="mt-2 min-w-64"><summary className="cursor-pointer text-xs text-brand">Tinjau rincian 70% / 30%</summary><ScoreBreakdown db={db} applicantId={a.id} scores={e} /></details></td>
+                          <td className="px-5 py-3"><PredikatBadge predikat={e.predikat} /><details className="mt-2 max-w-64"><summary className="cursor-pointer text-xs text-brand">Tinjau rincian 70% / 30%</summary><ScoreBreakdown db={db} applicantId={a.id} scores={e} /></details></td>
                         </>
                       ) : (
                         <>
