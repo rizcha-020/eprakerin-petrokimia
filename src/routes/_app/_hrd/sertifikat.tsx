@@ -121,7 +121,7 @@ function SertifikatPage() {
                       </td>
                       <td className="px-3 py-3">
                         <p className="font-extrabold text-success tabular-nums">{(cert ? e.average : score.final).toFixed(1)}</p>
-                        <PredikatBadge predikat={cert ? e.predikat : predikatFor(score.final)} /><details className="mt-2 max-w-64"><summary className="cursor-pointer text-xs text-brand">Rincian skor 70% + 30%</summary><ScoreBreakdown db={db} applicantId={a.id} scores={e} /></details>
+                        <PredikatBadge predikat={cert ? e.predikat : predikatFor(score.final)} /><details className="mt-2 w-64"><summary className="cursor-pointer text-xs text-brand">Rincian skor 70% + 30%</summary><ScoreBreakdown db={db} applicantId={a.id} scores={e} /></details>
                       </td>
                       <td className="px-3 py-3">
                         {cert ? (
