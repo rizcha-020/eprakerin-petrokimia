@@ -107,8 +107,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap",
       },
-      { rel: "icon", href: "/logo-petrokimia.png", type: "image/png" },
-      { rel: "apple-touch-icon", href: "/favicon.png", type: "image/png" },
+      // Ikon tab browser: emblem persegi 1:1 dengan padding transparan (public/favicon.png),
+      // bukan logo lebar 300x122 agar tidak gepeng/tertarik di tab.
+      { rel: "icon", type: "image/png", href: "/favicon.png", sizes: "256x256" },
+      { rel: "apple-touch-icon", type: "image/png", href: "/favicon.png", sizes: "256x256" },
     ],
   }),
   shellComponent: RootShell,

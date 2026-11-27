@@ -9,4 +9,5 @@
 - [x] Enforce quotas, alerts, certificate eligibility and automatic alumni.
 - [x] Verify rules and signed-in HRD/mentor flows.
 - [x] Move logo and login background video into `public/` so they survive a Vercel deploy.
+- [x] Fix browser-tab icon: square 1:1 `public/favicon.png` with balanced transparent padding, linked from the head.
 - [ ] Publish the app and confirm the live URL serves the same data.

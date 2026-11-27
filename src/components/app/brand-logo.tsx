@@ -13,7 +13,7 @@ export const LOGO_SRC = "/logo-petrokimia.png";
 export function BrandLogo({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center justify-center rounded-xl bg-card px-3 py-2", className)}>
-      <img src={LOGO_SRC} alt="Logo PT Petrokimia Gresik" className="h-10 w-auto" />
+      <img src={LOGO_SRC} alt="Logo PT Petrokimia Gresik" className="h-10 w-auto object-contain" />
     </div>
   );
 }
