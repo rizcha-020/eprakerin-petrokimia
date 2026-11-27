@@ -1,15 +1,19 @@
-import logo from "@/assets/logo-petrokimia.png.asset.json";
 import { cn } from "@/lib/utils";
 
 /**
  * Logo resmi PT Petrokimia Gresik.
- * Untuk mengganti logo, cukup ganti aset `logo-petrokimia.png` (dan `public/favicon.png`
- * untuk versi emblem) — halaman login dan sidebar ikut berubah.
+ *
+ * File fisiknya ada di `public/logo-petrokimia.png` (bukan pointer CDN), sehingga ikut
+ * ter-deploy ke hosting mana pun — Vercel, Netlify, dsb. Untuk emblem persegi di ukuran
+ * kecil (sidebar terlipat, tab browser) dipakai `public/favicon.png` yang diturunkan
+ * dari logo yang sama.
  */
+export const LOGO_SRC = "/logo-petrokimia.png";
+
 export function BrandLogo({ className }: { className?: string }) {
   return (
     <div className={cn("flex items-center justify-center rounded-xl bg-card px-3 py-2", className)}>
-      <img src={logo.url} alt="Logo PT Petrokimia Gresik" className="h-10 w-auto" />
+      <img src={LOGO_SRC} alt="Logo PT Petrokimia Gresik" className="h-10 w-auto" />
     </div>
   );
 }

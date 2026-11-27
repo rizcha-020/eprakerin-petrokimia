@@ -3,7 +3,7 @@ import { QRCodeSVG } from "qrcode.react";
 import { Link } from "@tanstack/react-router";
 import { certificateSlug } from "@/lib/domain";
 
-import logo from "@/assets/logo-petrokimia.png.asset.json";
+import { LOGO_SRC } from "@/components/app/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { findEmployee } from "@/lib/employees";
@@ -30,7 +30,7 @@ export function CertificateView({ applicant: a, evaluation: e, certificate: c }:
       <div className="pointer-events-none absolute -bottom-28 -left-20 size-80 rounded-full bg-primary/10" />
       <div className="relative flex h-full flex-col">
         <div className="flex items-start justify-between">
-          <img src={logo.url} alt="Logo PT Petrokimia Gresik" className="h-[clamp(28px,6vw,52px)] w-auto" />
+          <img src={LOGO_SRC} alt="Logo PT Petrokimia Gresik" className="h-[clamp(28px,6vw,52px)] w-auto" />
           <div className="text-right text-[clamp(8px,1.2vw,11px)] text-muted-foreground">
             <p>Nomor Sertifikat</p>
             <p className="font-mono font-bold text-foreground">{c.number}</p>

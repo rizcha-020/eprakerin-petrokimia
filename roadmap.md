@@ -8,4 +8,5 @@
 - [x] Enforce GPS, attendance timing, two-stage permissions and collaborative scores.
 - [x] Enforce quotas, alerts, certificate eligibility and automatic alumni.
 - [x] Verify rules and signed-in HRD/mentor flows.
+- [x] Move logo and login background video into `public/` so they survive a Vercel deploy.
 - [ ] Publish the app and confirm the live URL serves the same data.

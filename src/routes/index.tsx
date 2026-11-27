@@ -3,8 +3,6 @@ import { ArrowRight, BadgeCheck, Eye, EyeOff, IdCard, Lock, Sparkles } from "luc
 import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
-import pabrik from "@/assets/pabrik-2.jpeg.asset.json";
-import aerial from "@/assets/petrokimia-gresik-aerial.mp4.asset.json";
 import { BrandLogo } from "@/components/app/brand-logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,10 +22,8 @@ export const Route = createFileRoute("/")({
         property: "og:description",
         content: "Portal internal Admin HRD dan Mentor Lapangan untuk mengelola program magang PT Petrokimia Gresik.",
       },
-      { property: "og:image", content: pabrik.url },
-      { name: "twitter:image", content: pabrik.url },
       { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: LoginPage,
@@ -68,8 +64,8 @@ function LoginPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-brand-deep">
       <video
-        src={aerial.url}
-        poster={pabrik.url}
+        src="/bg-petrokimia.mp4"
+        poster="/bg-petrokimia-poster.jpg"
         autoPlay
         loop
         muted
